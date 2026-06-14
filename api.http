@@ -1,0 +1,17 @@
+### 1. Criar uma Ordem (POST)
+POST http://localhost:8000/order HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json
+
+{
+    "id": "desafio-123",
+    "price": 120.50,
+    "tax": 12.05
+}
+
+###
+
+### 2. Listar as Ordens Cadastradas (GET)
+GET http://localhost:8000/order HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json

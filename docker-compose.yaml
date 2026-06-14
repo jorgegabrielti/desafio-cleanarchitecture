@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_clean_arch
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: orders
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq_clean_arch
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  app:
+    build:
+      context: ./src
+      dockerfile: Dockerfile
+    container_name: app_clean_arch
+    depends_on:
+      - mysql
+      - rabbitmq
+    ports:
+      - "8000:8000"
+      - "50051:50051"
+      - "8080:8080"
+    environment:
+      DB_HOST: mysql
+      RABBITMQ_HOST: rabbitmq
+
+volumes:
+  mysql_data:
