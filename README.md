@@ -1,64 +1,131 @@
-# Desafio: Clean Architecture - Listagem de Orders (REST, gRPC e GraphQL)
+# Desafio: Clean Architecture - Listagem de Orders
 
-## 🎯 Objetivo
-Neste desafio, você deve implementar a funcionalidade de **Listagem de Orders** em sua aplicação Clean Architecture. O objetivo principal é provar o desacoplamento da arquitetura: você criará um único Use Case (`ListOrders`) e o exporá através de três interfaces de comunicação diferentes simultaneamente.
-
----
-
-## 🛠️ Tecnologias e Padrões
-- **Linguagem:** Go (Golang)
-- **Arquitetura:** Clean Architecture
-- **Comunicação:** REST, gRPC e GraphQL
-- **Infraestrutura:** Docker e Docker Compose
+Este repositório contém a implementação do desafio de **Clean Architecture** do curso Go Expert. O objetivo é demonstrar o desacoplamento de camadas através da implementação de um caso de uso único (`ListOrdersUseCase`) exposto simultaneamente por três interfaces de comunicação diferentes: **REST**, **gRPC** e **GraphQL**.
 
 ---
 
-## 📋 Requisitos Técnicos
+## 🎯 Tecnologias e Padrões Utilizados
 
-### 1. Use Case
-- Crie o caso de uso de listagem de pedidos (`ListOrdersUseCase`).
-
-### 2. Interfaces de Entrada
-Disponibilize o acesso a esse Use Case através de:
-- **REST:** Endpoint `GET /order`.
-- **gRPC:** Service `ListOrders`.
-- **GraphQL:** Query `ListOrders`.
-
-### 3. Banco de Dados
-- Crie as migrações necessárias para criar as tabelas do banco de dados.
-- O banco deve ser provisionado via Docker.
+- **Linguagem:** Go 1.24
+- **Arquitetura:** Clean Architecture (Desacoplamento de domínio, casos de uso e infraestrutura)
+- **Gerenciamento de Dependências:** Google Wire (Injeção automática de dependências)
+- **Comunicação:**
+  - **REST:** Utilizando Go-Chi
+  - **gRPC:** Protobuf v3 + gRPC-Go
+  - **GraphQL:** Gqlgen
+- **Mensageria:** RabbitMQ (Publicação de eventos ao criar pedidos)
+- **Banco de Dados:** MySQL 8.0 + Migrações automáticas com `golang-migrate`
+- **Orquestração:** Docker & Docker Compose
 
 ---
 
-## 🐳 Requisitos de Dockerização (Automação Total)
-O avaliador não deve executar nenhum comando manual além de `docker compose up`.
+## 🚀 Como Executar o Projeto
 
-- **Container da Aplicação:** Crie um `Dockerfile` para a sua aplicação Go.
-- **Orquestração:** O `docker-compose.yaml` deve subir o banco de dados e o container da aplicação.
-- **Execução Automática:** Ao rodar o comando `docker compose up`:
-  - O banco de dados deve subir.
-  - As migrações devem ser aplicadas automaticamente.
-  - A aplicação deve iniciar e ficar disponível nas portas configuradas.
-- **Atenção:** Garanta que a aplicação aguarde o banco estar pronto antes de tentar rodar as migrações ou iniciar (handling de race condition na inicialização com utilitários como `dockerize` ou scripts de `wait-for-it`).
+Para executar o projeto de forma totalmente automatizada (banco de dados, RabbitMQ, migrações e servidores REST, gRPC e GraphQL), basta rodar o comando único abaixo na raiz do repositório:
 
----
+```bash
+docker compose up --build
+```
 
-## 📄 Arquivos Auxiliares
-
-### `api.http`
-Crie um arquivo `api.http` na raiz do desafio contendo as requisições prontas para:
-- Criar uma Order (para popular o banco e testar).
-- Listar as Orders (para validar o desafio).
+### 🐳 Resiliência na Inicialização (Race Conditions)
+A aplicação foi projetada para evitar falhas de inicialização comuns quando o banco de dados ou o RabbitMQ ainda estão subindo. O entrypoint em Go implementa um mecanismo de **retentativa robusto** (30 tentativas com intervalos de 2 segundos) que realiza o `Ping()` no banco de dados e tenta abrir o canal de mensageria antes de disparar as migrações e expor os servidores de comunicação.
 
 ---
 
-## 📦 Entregável
+## 📡 Portas e Serviços Disponibilizados
 
-- **Link do Repositório:** O link para o seu repositório no GitHub.
-- **README:** O arquivo deve conter:
-  - O comando único de execução (`docker compose up`).
-  - As portas em que cada serviço (Web, gRPC, GraphQL) está rodando.
+| Serviço | Porta | Descrição / Endpoints |
+| :--- | :--- | :--- |
+| **REST API** | `8000` | Endpoints HTTP: `POST /order` (Criar) e `GET /order` (Listar) |
+| **gRPC Server** | `50051` | Porta de comunicação RPC (métodos `CreateOrder` e `ListOrders`) |
+| **GraphQL API** | `8080` | Playground interativo disponível em `http://localhost:8080/` |
 
-### Regras de Entrega:
-- **Repositório Exclusivo (Muito Importante):** Este repositório deve conter **APENAS** o código deste desafio. Não entregue um repositório "monorepo" contendo pastas de outros cursos ou desafios anteriores. Isso bloqueia o processo de correção automática.
-- **Branch Principal:** Todo o código deve estar na branch `main`.
+---
+
+## 🛠️ Como Testar os Serviços
+
+### 1. REST API
+Você pode testar diretamente utilizando o arquivo auxiliar [api.http](file:///C:/Users/jorge/OneDrive/Documentos/PROJECTS/goexpert-clean-arch-challenge/api.http) localizado na raiz do projeto (recomenda-se a extensão *REST Client* do VS Code):
+
+#### Criar Pedido (POST):
+```http
+POST http://localhost:8000/order HTTP/1.1
+Content-Type: application/json
+
+{
+    "id": "desafio-clean-arch",
+    "price": 199.90,
+    "tax": 19.99
+}
+```
+
+#### Listar Pedidos (GET):
+```http
+GET http://localhost:8000/order HTTP/1.1
+```
+
+---
+
+### 2. GraphQL (Playground na porta 8080)
+Acesse no seu navegador a URL `http://localhost:8080/` para interagir com o Playground do GraphQL.
+
+#### Query para Listar Pedidos:
+```graphql
+query ListAllOrders {
+  listOrders {
+    id
+    price
+    tax
+    finalPrice
+  }
+}
+```
+
+#### Mutation para Criar Pedido:
+```graphql
+mutation CreateNewOrder {
+  createOrder(input: {
+    id: "order-graphql-1"
+    price: 350.00
+    tax: 35.00
+  }) {
+    id
+    price
+    tax
+    finalPrice
+  }
+}
+```
+
+---
+
+### 3. gRPC (Porta 50051)
+Para testar a comunicação gRPC de forma interativa, você pode utilizar o utilitário **Evans CLI**:
+
+```bash
+# Iniciar o cliente interativo usando reflection
+evans -r repl --port 50051
+
+# Dentro do terminal interativo do Evans, chame o serviço:
+pb.OrderService@127.0.0.1:50051> call ListOrders
+```
+
+---
+
+## 📁 Estrutura de Pastas do Projeto
+
+```text
+├── api.http                # Arquivo com requisições REST
+├── docker-compose.yaml     # Orquestrador local da infraestrutura
+├── README.md               # Este guia do projeto
+└── src
+    ├── Dockerfile          # Multi-stage build para Go
+    ├── cmd/orderSystem     # Entrypoint da aplicação (main.go e wire.go)
+    ├── configs             # Configuração da aplicação (Viper)
+    ├── internal
+    │   ├── entity          # Entidades de Domínio e interfaces dos Repositórios
+    │   ├── usecase         # Casos de Uso (CreateOrder e ListOrders)
+    │   └── infra           # Implementações (Database, Web, gRPC, GraphQL)
+    ├── pkg                 # Pacotes utilitários genéricos (Event Dispatcher)
+    └── sql/migrations      # Migrações DDL da tabela orders
+```
