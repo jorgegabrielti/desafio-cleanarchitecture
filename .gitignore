@@ -2,4 +2,5 @@
 *.dll
 .idea/
 .vscode/
-orderSystem
+/orderSystem
+/src/orderSystem
