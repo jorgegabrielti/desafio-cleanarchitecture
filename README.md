@@ -70,43 +70,63 @@ Você pode testar utilizando o arquivo auxiliar [api.http](file:///C:/Users/jorg
 
 ---
 
-### 2. GraphQL API (Porta `8080`)
+### 2. GraphQL API (Porta `8080` - Teste via Browser)
 
-O Playground interativo do GraphQL fica disponível em [http://localhost:8080/](http://localhost:8080/) para todas as plataformas. Caso prefira testar diretamente via linha de comando:
+Esta é a forma recomendada e mais simples de testar o GraphQL.
 
-#### 🐧 Linux & 🍎 macOS (Terminal / Bash)
-* **Listar Pedidos (Query):**
-  ```bash
-  curl -s -X POST -H "Content-Type: application/json" -d '{"query": "query { listOrders { id price tax finalPrice } }"}' http://localhost:8080/query
-  ```
+1. **Acesse no seu navegador:** [http://localhost:8080/](http://localhost:8080/) para abrir o Playground interativo.
+2. **Execute a Query para Listar Pedidos:**
+   ```graphql
+   query ListAllOrders {
+     listOrders {
+       id
+       price
+       tax
+       finalPrice
+     }
+   }
+   ```
+3. **Execute a Mutation para Criar Pedido:**
+   ```graphql
+   mutation CreateNewOrder {
+     createOrder(input: {
+       id: "order-graphql-1"
+       price: 350.00
+       tax: 35.00
+     }) {
+       id
+       price
+       tax
+       finalPrice
+     }
+   }
+   ```
 
-#### 🪟 Windows (PowerShell)
-* **Listar Pedidos (Query):**
-  ```powershell
-  Invoke-RestMethod -Uri "http://localhost:8080/query" -Method Post -Body '{"query": "query { listOrders { id price tax finalPrice } }"}' -ContentType "application/json" | ConvertTo-Json
-  ```
+*Nota: Se preferir testar via linha de comando:*
+* **Linux/macOS (curl):** `curl -s -X POST -H "Content-Type: application/json" -d '{"query": "query { listOrders { id price tax finalPrice } }"}' http://localhost:8080/query`
+* **Windows (PowerShell):** `Invoke-RestMethod -Uri "http://localhost:8080/query" -Method Post -Body '{"query": "query { listOrders { id price tax finalPrice } }"}' -ContentType "application/json" | ConvertTo-Json`
 
 ---
 
-### 3. gRPC Server (Porta `50051`)
+### 3. gRPC Server (Porta `50051` - Teste via Evans CLI)
 
-Para testar a comunicação gRPC de forma nativa e sem necessidade de construir clientes customizados, você pode utilizar as ferramentas **grpcurl** ou **Evans CLI**:
+Esta é a forma interativa recomendada para testar o servidor gRPC (utilizando o **Evans CLI** instalado localmente):
 
-#### 🐧 Linux, 🍎 macOS & 🪟 Windows (grpcurl)
-* **Listar Pedidos:**
-  ```bash
-  grpcurl -plaintext localhost:50051 pb.OrderService/ListOrders
-  ```
-
-#### 🐧 Linux, 🍎 macOS & 🪟 Windows (Evans CLI)
 1. **Iniciar o cliente interativo usando reflection:**
    ```bash
    evans -r repl --port 50051
    ```
-2. **Dentro do terminal interativo do Evans, execute:**
+2. **Dentro do terminal interativo do Evans, chame o método de listagem:**
    ```bash
    pb.OrderService@127.0.0.1:50051> call ListOrders
    ```
+3. **Ou para criar um novo pedido via gRPC:**
+   ```bash
+   pb.OrderService@127.0.0.1:50051> call CreateOrder
+   ```
+
+*Nota: Se preferir testar via linha de comando direta (grpcurl):*
+* `grpcurl -plaintext localhost:50051 pb.OrderService/ListOrders`
 
 ---
 
