@@ -44,71 +44,69 @@ A aplicação foi projetada para evitar falhas de inicialização comuns quando 
 
 ## 🛠️ Como Testar os Serviços
 
-### 1. REST API
-Você pode testar diretamente utilizando o arquivo auxiliar [api.http](file:///C:/Users/jorge/OneDrive/Documentos/PROJECTS/goexpert-clean-arch-challenge/api.http) localizado na raiz do projeto (recomenda-se a extensão *REST Client* do VS Code):
+### 1. REST API (Porta `8000`)
 
-#### Criar Pedido (POST):
-```http
-POST http://localhost:8000/order HTTP/1.1
-Content-Type: application/json
+Você pode testar utilizando o arquivo auxiliar [api.http](file:///C:/Users/jorge/OneDrive/Documentos/PROJECTS/goexpert-clean-arch-challenge/api.http) na raiz do projeto (recomendado no VS Code com a extensão *REST Client*) ou via terminal:
 
-{
-    "id": "desafio-clean-arch",
-    "price": 199.90,
-    "tax": 19.99
-}
-```
+#### 🐧 Linux & 🍎 macOS (Terminal / Bash)
+* **Criar Pedido (POST):**
+  ```bash
+  curl -X POST -H "Content-Type: application/json" -d '{"id": "desafio-clean-arch", "price": 199.90, "tax": 19.99}' http://localhost:8000/order
+  ```
+* **Listar Pedidos (GET):**
+  ```bash
+  curl -s http://localhost:8000/order
+  ```
 
-#### Listar Pedidos (GET):
-```http
-GET http://localhost:8000/order HTTP/1.1
-```
-
----
-
-### 2. GraphQL (Playground na porta 8080)
-Acesse no seu navegador a URL `http://localhost:8080/` para interagir com o Playground do GraphQL.
-
-#### Query para Listar Pedidos:
-```graphql
-query ListAllOrders {
-  listOrders {
-    id
-    price
-    tax
-    finalPrice
-  }
-}
-```
-
-#### Mutation para Criar Pedido:
-```graphql
-mutation CreateNewOrder {
-  createOrder(input: {
-    id: "order-graphql-1"
-    price: 350.00
-    tax: 35.00
-  }) {
-    id
-    price
-    tax
-    finalPrice
-  }
-}
-```
+#### 🪟 Windows (PowerShell)
+* **Criar Pedido (POST):**
+  ```powershell
+  Invoke-RestMethod -Uri "http://localhost:8000/order" -Method Post -Body '{"id": "desafio-clean-arch", "price": 199.90, "tax": 19.99}' -ContentType "application/json" | ConvertTo-Json
+  ```
+* **Listar Pedidos (GET):**
+  ```powershell
+  Invoke-RestMethod -Uri "http://localhost:8000/order" -Method Get | ConvertTo-Json
+  ```
 
 ---
 
-### 3. gRPC (Porta 50051)
-Para testar a comunicação gRPC de forma interativa, você pode utilizar o utilitário **Evans CLI**:
+### 2. GraphQL API (Porta `8080`)
 
-```bash
-# Iniciar o cliente interativo usando reflection
-evans -r repl --port 50051
+O Playground interativo do GraphQL fica disponível em [http://localhost:8080/](http://localhost:8080/) para todas as plataformas. Caso prefira testar diretamente via linha de comando:
 
-# Dentro do terminal interativo do Evans, chame o serviço:
-pb.OrderService@127.0.0.1:50051> call ListOrders
-```
+#### 🐧 Linux & 🍎 macOS (Terminal / Bash)
+* **Listar Pedidos (Query):**
+  ```bash
+  curl -s -X POST -H "Content-Type: application/json" -d '{"query": "query { listOrders { id price tax finalPrice } }"}' http://localhost:8080/query
+  ```
+
+#### 🪟 Windows (PowerShell)
+* **Listar Pedidos (Query):**
+  ```powershell
+  Invoke-RestMethod -Uri "http://localhost:8080/query" -Method Post -Body '{"query": "query { listOrders { id price tax finalPrice } }"}' -ContentType "application/json" | ConvertTo-Json
+  ```
+
+---
+
+### 3. gRPC Server (Porta `50051`)
+
+Para testar a comunicação gRPC de forma nativa e sem necessidade de construir clientes customizados, você pode utilizar as ferramentas **grpcurl** ou **Evans CLI**:
+
+#### 🐧 Linux, 🍎 macOS & 🪟 Windows (grpcurl)
+* **Listar Pedidos:**
+  ```bash
+  grpcurl -plaintext localhost:50051 pb.OrderService/ListOrders
+  ```
+
+#### 🐧 Linux, 🍎 macOS & 🪟 Windows (Evans CLI)
+1. **Iniciar o cliente interativo usando reflection:**
+   ```bash
+   evans -r repl --port 50051
+   ```
+2. **Dentro do terminal interativo do Evans, execute:**
+   ```bash
+   pb.OrderService@127.0.0.1:50051> call ListOrders
+   ```
 
 ---
 
